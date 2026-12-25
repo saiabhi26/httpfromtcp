@@ -55,10 +55,10 @@ func getLinesChannel(f io.ReadCloser) <-chan string {
 
 func main() {
 	listener, err := net.Listen("tcp", ":42069")
-	defer listener.Close()
 	if err != nil {
 		log.Fatalf("error : %s", err)
 	}
+	defer listener.Close()
 	fmt.Println("listening for tcp traffic")
 
 	for {

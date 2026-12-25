@@ -1,0 +1,8 @@
+# Go build and test outputs
+/httpfromtcp
+/httpfromtcp.exe
+*.test
+/coverage.out
+
+# macOS metadata
+.DS_Store

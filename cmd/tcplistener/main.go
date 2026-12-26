@@ -1,14 +1,14 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"io"
+	"httpfromtcp/internal/request"
 	"log"
 	"net"
 )
 
-func getLinesChannel(f io.ReadCloser) <-chan string {
+// getting request/message data from a file
+/*func getLinesChannel(f io.ReadCloser) <-chan string {
 	out := make(chan string, 1)
 
 	go func() {
@@ -39,7 +39,7 @@ func getLinesChannel(f io.ReadCloser) <-chan string {
 	}()
 
 	return out
-}
+}*/
 
 /*func getFromFile(filename string) {
 	f, err := os.Open("messages.txt")
@@ -67,8 +67,15 @@ func main() {
 			log.Fatalf("error : %s", err)
 		}
 
-		for line := range getLinesChannel(conn) {
-			fmt.Printf("read: %s\n", line)
+		r, err := request.RequestFromReader(conn)
+		if err != nil {
+			log.Fatalf("error : %s", err)
 		}
+
+		fmt.Printf("Request line:\n")
+		fmt.Printf("Method: %s\n", r.RequestLine.Method)
+		fmt.Printf("Target: %s\n", r.RequestLine.RequestTarget)
+		fmt.Printf("Version: %s\n", r.RequestLine.HttpVersion)
+
 	}
 }

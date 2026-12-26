@@ -3,15 +3,17 @@ package request
 import (
 	"bytes"
 	"fmt"
+	"httpfromtcp/internal/headers"
 	"io"
 )
 
 type parserState string
 
 const (
-	StateInit  parserState = "init"
-	StateDone  parserState = "done"
-	StateErorr parserState = "error"
+	StateInit    parserState = "init"
+	StateDone    parserState = "done"
+	StateHeaders parserState = "headers"
+	StateErorr   parserState = "error"
 )
 
 type RequestLine struct {
@@ -22,12 +24,14 @@ type RequestLine struct {
 
 type Request struct {
 	RequestLine RequestLine
+	Headers     *headers.Headers
 	state       parserState
 }
 
 func newRequest() *Request {
 	return &Request{
-		state: StateInit,
+		state:   StateInit,
+		Headers: headers.NewHeaders(),
 	}
 }
 
@@ -71,12 +75,12 @@ func (r *Request) parse(data []byte) (int, error) {
 	read := 0
 
 	for {
+		currentData := data[read:]
 		if r.state == StateErorr {
 			return 0, REQUEST_IN_ERROR_STATE
-		}
-		if r.state == StateInit {
+		} else if r.state == StateInit {
 
-			rl, n, err := parseRequestLine(data[read:])
+			rl, n, err := parseRequestLine(currentData)
 			if err != nil {
 				r.state = StateErorr
 				return 0, err
@@ -88,9 +92,19 @@ func (r *Request) parse(data []byte) (int, error) {
 
 			r.RequestLine = *rl
 			read += n
-			r.state = StateDone
-		}
-		if r.state == StateDone {
+			r.state = StateHeaders
+		} else if r.state == StateHeaders {
+			n, done, err := r.Headers.Parse(currentData)
+			if err != nil {
+				r.state = StateErorr
+				return 0, err
+			}
+			read += n
+			if done {
+				r.state = StateDone
+			}
+			return read, nil
+		} else if r.state == StateDone {
 			return read, nil
 		}
 	}

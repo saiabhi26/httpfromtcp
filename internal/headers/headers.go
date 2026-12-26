@@ -3,6 +3,8 @@ package headers
 import (
 	"bytes"
 	"fmt"
+	"iter"
+	"maps"
 	"strings"
 )
 
@@ -34,6 +36,10 @@ func (h *Headers) Set(key string, value string) error {
 	return nil
 }
 
+func (h *Headers) All() iter.Seq2[string, string] {
+	return maps.All(h.headers)
+}
+
 func isValidFieldName(key string) bool {
 	const specialCharacters = "!#$%&'*+-.^_`|~"
 	if len(key) == 0 {
@@ -57,9 +63,12 @@ func parseHeader(fieldLine []byte) (string, string, error) {
 
 	parts := bytes.SplitN(fieldLine, []byte(":"), 2)
 	if len(parts) != 2 {
-		return "", "", fmt.Errorf("invalid field line")
+		return "", "", fmt.Errorf("invalid field line: missing colon")
 	}
 	key := parts[0]
+	if !isValidFieldName(string(key)) {
+		return "", "", fmt.Errorf("invalid field line: field name has invalid characters")
+	}
 	value := bytes.TrimSpace(parts[1])
 
 	return string(key), string(value), nil

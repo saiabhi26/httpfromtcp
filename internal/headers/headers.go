@@ -87,6 +87,7 @@ func (h *Headers) Parse(data []byte) (int, bool, error) {
 		}
 
 		if idx == 0 {
+			read += len(CLRF)
 			done = true
 			break
 		}

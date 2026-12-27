@@ -15,7 +15,7 @@ func TestHeaderParsing(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, headers)
 	assert.Equal(t, "localhost:42069", headers.Get("Host"))
-	assert.Equal(t, 23, n)
+	assert.Equal(t, 25, n)
 	assert.True(t, done)
 
 	// Test: Multiple field lines without a terminating blank line
@@ -35,7 +35,7 @@ func TestHeaderParsing(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "localhost:42069", headers.Get("Host"))
 	assert.Equal(t, "*/*", headers.Get("Accept"))
-	assert.Equal(t, 36, n)
+	assert.Equal(t, 38, n)
 	assert.True(t, done)
 
 	// Test: Multiple field lines with the same field name
@@ -44,7 +44,7 @@ func TestHeaderParsing(t *testing.T) {
 	n, done, err = headers.Parse(data)
 	require.NoError(t, err)
 	assert.Equal(t, "text/plain,text/html", headers.Get("Accept"))
-	assert.Equal(t, 39, n)
+	assert.Equal(t, 41, n)
 	assert.True(t, done)
 
 	// Test: Invalid spacing before the field name

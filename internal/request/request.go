@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"httpfromtcp/internal/headers"
 	"io"
+	"strconv"
 )
 
 type parserState string
@@ -13,6 +14,7 @@ const (
 	StateInit    parserState = "init"
 	StateDone    parserState = "done"
 	StateHeaders parserState = "headers"
+	StateBody    parserState = "body"
 	StateErorr   parserState = "error"
 )
 
@@ -25,6 +27,7 @@ type RequestLine struct {
 type Request struct {
 	RequestLine RequestLine
 	Headers     *headers.Headers
+	Body        []byte
 	state       parserState
 }
 
@@ -32,13 +35,19 @@ func newRequest() *Request {
 	return &Request{
 		state:   StateInit,
 		Headers: headers.NewHeaders(),
+		Body:    []byte{},
 	}
+}
+
+func (r *Request) done() bool {
+	return r.state == StateDone
 }
 
 var ERROR_BAD_START_LINE = fmt.Errorf("bad start line")
 var INCOMPLETE_START_LINE = fmt.Errorf("start line is incomplete")
 var ERROR_UNSUPPORTED_HTTP_VERSION = fmt.Errorf("unsupported http version")
 var REQUEST_IN_ERROR_STATE = fmt.Errorf("request is in error state")
+var BODY_CONTENT_LENGTH_KEY = "Content-Length"
 var SEPERATOR = []byte("\r\n")
 
 func parseRequestLine(b []byte) (*RequestLine, int, error) {
@@ -101,18 +110,37 @@ func (r *Request) parse(data []byte) (int, error) {
 			}
 			read += n
 			if done {
+				if r.hasbody() {
+					r.state = StateBody
+					continue
+				}
 				r.state = StateDone
 			}
 			return read, nil
 		} else if r.state == StateDone {
+			return read, nil
+		} else if r.state == StateBody {
+			bodyLength, err := strconv.Atoi(r.Headers.Get(BODY_CONTENT_LENGTH_KEY))
+			if err != nil {
+				return read, fmt.Errorf("content length coversion from string to int failed")
+			}
+
+			remaining := min(bodyLength-len(r.Body), len(currentData))
+			r.Body = append(r.Body, currentData[:remaining]...)
+			read += remaining
+
+			if len(r.Body) == bodyLength {
+				r.state = StateDone
+			}
 			return read, nil
 		}
 	}
 
 }
 
-func (r *Request) done() bool {
-	return r.state == StateDone
+func (r *Request) hasbody() bool {
+	contentLength := r.Headers.Get(BODY_CONTENT_LENGTH_KEY)
+	return contentLength != "" && contentLength != "0"
 }
 
 func RequestFromReader(reader io.Reader) (*Request, error) {

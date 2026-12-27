@@ -69,7 +69,9 @@ func main() {
 
 		r, err := request.RequestFromReader(conn)
 		if err != nil {
-			log.Fatalf("error : %s", err)
+			log.Printf("read request: %v", err)
+			conn.Close()
+			continue
 		}
 
 		fmt.Printf("Request line:\n")
@@ -80,5 +82,12 @@ func main() {
 		for key, value := range r.Headers.All() {
 			fmt.Printf("%s:%s\n", key, value)
 		}
+		fmt.Printf("Body:\n")
+		fmt.Println(string(r.Body))
+
+		if _, err := fmt.Fprint(conn, "HTTP/1.1 200 OK\r\nContent-Length: 3\r\nContent-Type: text/plain\r\nConnection: close\r\n\r\nOK\n"); err != nil {
+			log.Printf("write response: %v", err)
+		}
+		conn.Close()
 	}
 }

@@ -48,6 +48,7 @@ var INCOMPLETE_START_LINE = fmt.Errorf("start line is incomplete")
 var ERROR_UNSUPPORTED_HTTP_VERSION = fmt.Errorf("unsupported http version")
 var REQUEST_IN_ERROR_STATE = fmt.Errorf("request is in error state")
 var BODY_CONTENT_LENGTH_KEY = "Content-Length"
+var BODT_CONTENT_TYPE_KEY = "Content-Type"
 var SEPERATOR = []byte("\r\n")
 
 func parseRequestLine(b []byte) (*RequestLine, int, error) {

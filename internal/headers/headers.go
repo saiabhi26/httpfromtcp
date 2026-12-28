@@ -36,6 +36,16 @@ func (h *Headers) Set(key string, value string) error {
 	return nil
 }
 
+func (h *Headers) Replace(key string, value string) error {
+	if !isValidFieldName(key) {
+		return fmt.Errorf("invalid header field name %q", key)
+	}
+	key = strings.ToLower(key)
+	h.headers[key] = value
+
+	return nil
+}
+
 func (h *Headers) All() iter.Seq2[string, string] {
 	return maps.All(h.headers)
 }
